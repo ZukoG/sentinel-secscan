@@ -147,7 +147,6 @@ is a fine, low-effort follow-up.)
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md): deployment steps for both local and cloud modes, plus real smoke test results.
 - [`docs/MONITORING.md`](docs/MONITORING.md): what observability exists today versus what a real deployment still needs.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md): what v1.0.0 ships, and what's prioritized next.
-- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md): the script used for this project's demo recording.
 - [`infra/README.md`](infra/README.md): what's actually running locally versus documentation-grade only.
 - [Project wiki](https://github.com/ZukoG/sentinel-secscan/wiki): full architecture diagrams, requirements summary, build plan, and contributing conventions.
 
