@@ -15,7 +15,10 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 /**
  * Stateless, JWT-only setup: no form login, no HTTP Basic, no server-side
  * sessions. /api/auth/** is open (that's how you get a token in the first
- * place), everything else requires one, per FR-1.3 in docs/SRS.md.
+ * place), every other /api/** endpoint requires one, per FR-1.3 in
+ * docs/SRS.md. Everything outside /api/** (the bundled frontend's static
+ * shell) is public, it's not user data, the same reasoning already
+ * applied to the OpenAPI spec and Swagger UI below.
  */
 @Configuration
 public class SecurityConfig {
@@ -53,7 +56,17 @@ public class SecurityConfig {
                         // Every actual endpoint they document still enforces
                         // its own auth per the rules above.
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .anyRequest().authenticated())
+                        // Frontend (added alongside the frontend build):
+                        // the bundled SPA's own static shell (index.html,
+                        // assets, and its client-routed paths like /login)
+                        // isn't sensitive, the same reasoning already
+                        // applied above to the OpenAPI spec and Swagger
+                        // UI. Scoping the auth requirement to /api/**
+                        // specifically, rather than everything, means the
+                        // login page itself can load without a token in
+                        // hand, which it obviously needs to.
+                        .requestMatchers("/api/**").authenticated()
+                        .anyRequest().permitAll())
                 // Without this, an unauthenticated request to a protected
                 // endpoint falls back to Spring Security's default 403
                 // handler. 401 is the semantically correct response for
