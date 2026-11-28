@@ -10,8 +10,16 @@ here as of Day 19 on a genuinely clean checkout, see Section 3.
 
 ### Prerequisites
 - Docker Desktop (with WSL2 backend on Windows)
-- Nothing else. No local JDK, Maven, or Postgres install needed, the
-  build and runtime both happen inside containers.
+- Nothing else. No local JDK, Maven, Node, or Postgres install needed,
+  the frontend build, backend build, and runtime all happen inside
+  containers (`infra/docker/Dockerfile`'s `frontend-build` stage runs
+  `npm ci && npm run build` and copies the result into the backend
+  build's `src/main/resources/static/`, see ADR 0006).
+- Node 20+ is only needed if you want to run the frontend outside
+  Docker, as its own `npm run dev` process against a separately running
+  backend (`cd frontend && npm install && npm run dev`, proxied to
+  `http://localhost:8080` per `frontend/vite.config.ts`). Not needed for
+  the primary path above.
 
 ### Steps
 ```bash

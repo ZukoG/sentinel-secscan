@@ -130,13 +130,14 @@ export default function Robot({ eyeState, tiltEnabled }: RobotProps) {
         <meshStandardMaterial {...CHROME} />
       </RoundedBox>
 
-      {/* Dark, non-scanning eye */}
-      <mesh position={[0.24, 1.75, 0.43]}>
-        <sphereGeometry args={[0.16, 24, 24]} />
-        <meshStandardMaterial color="#05070d" roughness={0.4} metalness={0.3} />
-      </mesh>
+      {/* The non-scanning eye: same ring-light component and size as its
+          twin, matching in idle, but always passed state="idle" so it
+          never pulses, only the eye CameraRig zooms into does that. */}
+      <Eye position={[0.24, 1.75, 0.43]} state="idle" />
 
-      {/* The scanning eye */}
+      {/* The scanning eye: pulses a heartbeat blue while a real scan is
+          in flight, see Eye.tsx. CameraRig zooms the camera into this
+          exact position once a scan starts. */}
       <Eye position={[-0.24, 1.75, 0.43]} state={eyeState} />
 
       {/* Small temple sensor nodes, a bit of head detail beyond a plain block */}

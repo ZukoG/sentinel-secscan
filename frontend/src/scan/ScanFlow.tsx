@@ -36,7 +36,15 @@ export default function ScanFlow() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-abyss">
+    // A grey-to-white studio-backdrop gradient rather than the earlier
+    // near-black page background: the robot's own materials/lighting are
+    // unchanged (see RobotScene), this only swaps what's behind it, and
+    // every floating UI element already sits on its own dark translucent
+    // card (bg-ink/70|80), so legibility isn't affected.
+    <div
+      className="relative min-h-screen overflow-hidden"
+      style={{ background: "linear-gradient(to bottom, #f4f5f7, #c7cad1)" }}
+    >
       <RobotScene eyeState={scanning ? "scanning" : "idle"} zoomed={zoomed} />
 
       {/*
@@ -51,7 +59,14 @@ export default function ScanFlow() {
       <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-4 p-6 sm:justify-center">
         {!zoomed && (
           <div className="pointer-events-auto flex flex-col items-center gap-4">
-            <h1 className="text-center text-2xl font-semibold tracking-tight text-mist sm:text-3xl">
+            {/* A small dark backdrop rather than bare text: text-mist
+                reads fine on the old near-black page background, but
+                sitting directly on the new grey/white gradient with
+                nothing behind it, it's nearly invisible. Every other
+                piece of floating UI already sits on its own dark
+                translucent card, this keeps the heading consistent with
+                that instead of inventing a one-off light-mode color. */}
+            <h1 className="rounded-xl border border-steel/60 bg-ink/70 px-5 py-2 text-center text-2xl font-semibold tracking-tight text-mist backdrop-blur sm:text-3xl">
               Sentinel
             </h1>
             <UrlForm onSubmit={handleSubmit} disabled={startScan.isPending} />
