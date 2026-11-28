@@ -41,11 +41,12 @@ async function request<T>(
     throw new ApiError(response.status, body || response.statusText);
   }
 
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  return (await response.json()) as T;
+  // Several endpoints return a body-less 201/204 (register returns
+  // ResponseEntity<Void>, for instance), reading as text first and only
+  // parsing non-empty bodies as JSON avoids throwing on those, rather
+  // than special-casing only 204 and missing 201.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
 export function register(email: string, password: string): Promise<void> {
