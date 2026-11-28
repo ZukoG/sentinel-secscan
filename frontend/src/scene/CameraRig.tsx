@@ -2,8 +2,13 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import * as THREE from "three";
 
-const IDLE_POSITION = new THREE.Vector3(0, 1.3, 4.2);
-const IDLE_TARGET = new THREE.Vector3(0, 1.1, 0);
+// The robot's visible vertical extent runs roughly from y=-0.85 (torso
+// bottom) to y=1.7 (head top), center of mass around y=0.4, not y=1.1,
+// a first guess that framed only the head with the rest of the robot
+// out of frame, caught by actually looking at a screenshot rather than
+// trusting the numbers on paper.
+const IDLE_POSITION = new THREE.Vector3(0, 0.3, 5.5);
+const IDLE_TARGET = new THREE.Vector3(0, 0.5, 0);
 
 // The scanning eye's world position (Robot's group offset [0, -0.4, 0]
 // plus Eye's own [-0.24, 1.75, 0.43]), computed once here rather than
