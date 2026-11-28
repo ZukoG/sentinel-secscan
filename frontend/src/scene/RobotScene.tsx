@@ -35,6 +35,12 @@ export default function RobotScene({ eyeState, zoomed }: RobotSceneProps) {
       <fog attach="fog" args={["#05070d", 4, 12]} />
       <ambientLight intensity={0.25} color="#3f5c94" />
       <directionalLight position={[2, 4, 3]} intensity={0.4} color="#6b8fd4" />
+      {/* Rim light from the back-left: the chrome material is glossy
+          enough now (low roughness, high metalness) that it needs a
+          second light behind the robot to pick out its edges, otherwise
+          it reads as a flat dark silhouette against the equally dark
+          background. */}
+      <directionalLight position={[-3, 2.5, -4]} intensity={0.55} color="#8fb4ff" />
       <Robot eyeState={eyeState} />
       <CameraRig zoomed={zoomed} />
     </Canvas>
