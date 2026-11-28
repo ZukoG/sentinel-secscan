@@ -16,7 +16,12 @@ interface ResultsPanelProps {
 
 export default function ResultsPanel({ scan, onScanAnother }: ResultsPanelProps) {
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-6 rounded-2xl border border-steel/60 bg-ink/90 p-6 shadow-[0_0_80px_-15px] shadow-cobalt/50 backdrop-blur">
+    // max-h + overflow-y-auto makes this card its own scroll container:
+    // findings plus the embedded PDF easily exceed the viewport height,
+    // and the page behind it is pinned full-screen for the 3D scene (see
+    // ScanFlow's pointer-events-none overlay), so there's no ordinary
+    // page scroll to fall back on.
+    <div className="pointer-events-auto flex max-h-[88vh] w-full max-w-2xl flex-col gap-6 overflow-y-auto rounded-2xl border border-steel/60 bg-ink/90 p-6 shadow-[0_0_80px_-15px] shadow-cobalt/50 backdrop-blur">
       <div className="flex items-center justify-between">
         <div>
           <p className="text-xs uppercase tracking-wide text-glow">Score</p>
