@@ -1,15 +1,28 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiError } from "../api/client";
 import { useAuth } from "./AuthContext";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // Reacts to the auth state itself rather than navigating imperatively
+  // right after the async login call resolves: calling navigate() in
+  // the same async continuation as the state update that makes
+  // isAuthenticated true raced React Router in testing, intermittently
+  // leaving the login form on screen even though the token had already
+  // been stored (confirmed via localStorage, not a failed login).
+  // Driving navigation off the state directly removes that race, and
+  // also means visiting /login while already signed in bounces straight
+  // to the app instead of showing the form pointlessly.
+  useEffect(() => {
+    if (isAuthenticated) navigate("/", { replace: true });
+  }, [isAuthenticated, navigate]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -17,7 +30,6 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate("/");
     } catch (err) {
       // The backend deliberately returns the same generic message for a
       // wrong password and a nonexistent email (FR-1.2, avoids user
