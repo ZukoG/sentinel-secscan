@@ -5,6 +5,8 @@ import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
 import com.sentinel.secscan.scanner.ScanCheck;
 import com.sentinel.secscan.scanner.ScannerSupport;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
+import com.sentinel.secscan.scanner.UnsafeScanTargetException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -28,9 +30,11 @@ public class SecurityHeadersCheck implements ScanCheck {
     private static final Set<String> VALID_FRAME_OPTIONS = Set.of("DENY", "SAMEORIGIN");
 
     private final HttpClient httpClient;
+    private final TargetSafetyChecker safetyChecker;
 
-    public SecurityHeadersCheck(HttpClient httpClient) {
+    public SecurityHeadersCheck(HttpClient httpClient, TargetSafetyChecker safetyChecker) {
         this.httpClient = httpClient;
+        this.safetyChecker = safetyChecker;
     }
 
     @Override
@@ -42,7 +46,7 @@ public class SecurityHeadersCheck implements ScanCheck {
     public CheckResult run(Website website) {
         try {
             URI uri = URI.create(website.getUrl());
-            HttpHeaders headers = ScannerSupport.get(httpClient, uri).headers();
+            HttpHeaders headers = ScannerSupport.get(httpClient, uri, safetyChecker).headers();
             List<String> issues = findIssues(headers);
 
             if (issues.isEmpty()) {
@@ -55,6 +59,10 @@ public class SecurityHeadersCheck implements ScanCheck {
             return new CheckResult(getName(), severity,
                     String.join(" ", issues),
                     "Add or correct the missing/misconfigured security headers listed above.");
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL does not resolve to private or internal infrastructure.");
         } catch (Exception e) {
             return new CheckResult(getName(), Severity.MEDIUM,
                     "Could not verify security headers: " + e.getMessage(),
