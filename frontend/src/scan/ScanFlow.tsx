@@ -39,24 +39,33 @@ export default function ScanFlow() {
     <div className="relative min-h-screen overflow-hidden bg-abyss">
       <RobotScene eyeState={scanning ? "scanning" : "idle"} zoomed={zoomed} />
 
-      <div className="absolute inset-0 flex flex-col items-center justify-end gap-4 p-6 sm:justify-center">
+      {/*
+        pointer-events-none on this full-viewport layout container, with
+        pointer-events-auto re-enabled on each real content block below:
+        without this, the container's own box (not just its visible
+        content) swallows every click across the whole screen, which both
+        breaks the robot's click-and-drag tilt (it listens on the canvas
+        underneath) and serves no purpose outside the small areas the
+        form/results card actually occupies.
+      */}
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-end gap-4 p-6 sm:justify-center">
         {!zoomed && (
-          <>
+          <div className="pointer-events-auto flex flex-col items-center gap-4">
             <h1 className="text-center text-2xl font-semibold tracking-tight text-mist sm:text-3xl">
               Sentinel
             </h1>
             <UrlForm onSubmit={handleSubmit} disabled={startScan.isPending} />
-          </>
+          </div>
         )}
 
         {zoomed && !completed && !failed && (
-          <p className="rounded-full border border-steel/60 bg-ink/70 px-5 py-2 text-sm text-glow backdrop-blur">
+          <p className="pointer-events-auto rounded-full border border-steel/60 bg-ink/70 px-5 py-2 text-sm text-glow backdrop-blur">
             Scanning...
           </p>
         )}
 
         {failed && (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-eye-red/50 bg-ink/80 p-6 text-center backdrop-blur">
+          <div className="pointer-events-auto flex flex-col items-center gap-3 rounded-2xl border border-eye-red/50 bg-ink/80 p-6 text-center backdrop-blur">
             <p className="text-eye-red">The scan could not complete.</p>
             <button
               type="button"
@@ -72,6 +81,21 @@ export default function ScanFlow() {
           <ResultsPanel scan={polling.data} onScanAnother={handleReset} />
         )}
       </div>
+
+      {/*
+        A persistent way back to the idle form: once a scan is triggered
+        there was previously no path back except "Scan another site" on
+        the results panel, so a failed/in-progress scan (or someone who
+        just wants to start over) had nowhere to go. A brand mark doubling
+        as a home button is the standard pattern for this.
+      */}
+      <button
+        type="button"
+        onClick={handleReset}
+        className="absolute left-4 top-4 rounded-lg border border-steel/60 bg-ink/70 px-3 py-1.5 text-sm font-semibold tracking-tight text-mist backdrop-blur hover:border-azure"
+      >
+        Sentinel
+      </button>
 
       <button
         type="button"

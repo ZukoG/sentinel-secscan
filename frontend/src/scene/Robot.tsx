@@ -1,13 +1,66 @@
 import { RoundedBox } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import type * as THREE from "three";
 import Eye, { type EyeState } from "./Eye";
 
 interface RobotProps {
   eyeState: EyeState;
+  tiltEnabled: boolean;
 }
 
 const CHROME = { color: "#283a5e", roughness: 0.16, metalness: 0.95 };
 const CHROME_DARK = { color: "#141b2e", roughness: 0.22, metalness: 0.92 };
 const ACCENT = { color: "#4a6bab", roughness: 0.12, metalness: 0.95 };
+
+// How far the mouse-follow tilt is allowed to turn the robot, in
+// radians. Kept small ("slightly turned") rather than a free orbit,
+// which would fight with CameraRig's own scan-driven framing.
+const MAX_YAW = 0.35;
+const MAX_PITCH = 0.42;
+
+/**
+ * The idle robot passively turns to face the cursor, no click needed:
+ * cursor position relative to the window center maps directly to a
+ * small yaw/pitch, eased toward with a frame-rate independent lerp so
+ * it reads as a smooth "it's watching you" turn rather than snapping.
+ * Tracks the whole window (not just the canvas) so it still follows the
+ * cursor while it's over the URL form/buttons layered on top of the
+ * scene. Eases back to centered once a scan starts (tiltEnabled=false),
+ * since the camera takes over framing the eye at that point.
+ */
+function useMouseTilt(tiltEnabled: boolean) {
+  const current = useRef({ x: 0, y: 0 });
+  const target = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    function handlePointerMove(event: PointerEvent) {
+      if (!tiltEnabled) return;
+      const nx = (event.clientX / window.innerWidth) * 2 - 1;
+      const ny = (event.clientY / window.innerHeight) * 2 - 1;
+      // Three.js's rotation.x convention is the opposite of what it
+      // sounds like here: a positive x rotation tips the face DOWN, not
+      // up. Multiplying by ny directly (not -ny) is what actually makes
+      // the robot look down when the cursor is toward the bottom of the
+      // screen, confirmed by testing the sign both ways.
+      target.current = { y: nx * MAX_YAW, x: ny * MAX_PITCH };
+    }
+
+    window.addEventListener("pointermove", handlePointerMove);
+    return () => window.removeEventListener("pointermove", handlePointerMove);
+  }, [tiltEnabled]);
+
+  useFrame((_, delta) => {
+    if (!tiltEnabled) {
+      target.current = { x: 0, y: 0 };
+    }
+    const t = 1 - Math.exp(-6 * delta);
+    current.current.x += (target.current.x - current.current.x) * t;
+    current.current.y += (target.current.y - current.current.y) * t;
+  });
+
+  return current;
+}
 
 /**
  * One arm, built as shoulder/elbow joint spheres plus two capsule
@@ -60,9 +113,18 @@ function Arm({ side }: { side: 1 | -1 }) {
  * eye and glows red; the left eye stays dark metal, matching the user's
  * own description: one eye is red, and that's the one doing the work.
  */
-export default function Robot({ eyeState }: RobotProps) {
+export default function Robot({ eyeState, tiltEnabled }: RobotProps) {
+  const tilt = useMouseTilt(tiltEnabled);
+  const tiltRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    if (!tiltRef.current) return;
+    tiltRef.current.rotation.x = tilt.current.x;
+    tiltRef.current.rotation.y = tilt.current.y;
+  });
+
   return (
-    <group position={[0, -0.4, 0]}>
+    <group position={[0, -0.4, 0]} ref={tiltRef}>
       {/* Head */}
       <RoundedBox args={[0.88, 0.8, 0.85]} radius={0.14} smoothness={4} position={[0, 1.7, 0]} castShadow>
         <meshStandardMaterial {...CHROME} />
