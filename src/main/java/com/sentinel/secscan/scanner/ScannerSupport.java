@@ -37,8 +37,17 @@ public final class ScannerSupport {
         }
     }
 
-    /** Discards the body, checks only ever inspect status/headers/TLS session. */
-    public static HttpResponse<Void> get(HttpClient httpClient, URI uri) throws Exception {
+    /**
+     * Discards the body, checks only ever inspect status/headers/TLS
+     * session. safetyChecker.assertSafe() runs first (Day 22, closes
+     * finding I-4 in docs/THREAT_MODEL.md): this is the single chokepoint
+     * every check's request, and every redirect hop RedirectAnalysisCheck
+     * follows, already goes through, so guarding here re-checks a
+     * malicious mid-chain redirect too, not just the originally
+     * registered URL.
+     */
+    public static HttpResponse<Void> get(HttpClient httpClient, URI uri, TargetSafetyChecker safetyChecker) throws Exception {
+        safetyChecker.assertSafe(uri);
         HttpRequest request = HttpRequest.newBuilder(uri)
                 .timeout(REQUEST_TIMEOUT)
                 .GET()

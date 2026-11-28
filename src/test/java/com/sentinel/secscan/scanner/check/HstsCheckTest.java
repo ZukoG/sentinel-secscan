@@ -2,6 +2,7 @@ package com.sentinel.secscan.scanner.check;
 
 import com.sentinel.secscan.domain.Severity;
 import com.sentinel.secscan.scanner.CheckResult;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
 import org.junit.jupiter.api.Test;
 
 import java.net.http.HttpClient;
@@ -15,7 +16,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class HstsCheckTest {
 
-    private final HstsCheck check = new HstsCheck(HttpClient.newHttpClient());
+    // allowLoopbackTargets=true: this test deliberately points at a local
+    // HttpServer on "localhost" for deterministic results, the one
+    // explicit, visible exemption TargetSafetyChecker allows, see its
+    // own javadoc.
+    private final HstsCheck check = new HstsCheck(HttpClient.newHttpClient(), new TargetSafetyChecker(true));
 
     @Test
     void flagsMissingHeaderAsHigh() {

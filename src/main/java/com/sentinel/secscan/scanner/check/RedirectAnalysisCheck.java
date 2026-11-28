@@ -5,6 +5,8 @@ import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
 import com.sentinel.secscan.scanner.ScanCheck;
 import com.sentinel.secscan.scanner.ScannerSupport;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
+import com.sentinel.secscan.scanner.UnsafeScanTargetException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -35,9 +37,11 @@ public class RedirectAnalysisCheck implements ScanCheck {
     private static final int MAX_HOPS = 10;
 
     private final HttpClient httpClient;
+    private final TargetSafetyChecker safetyChecker;
 
-    public RedirectAnalysisCheck(HttpClient httpClient) {
+    public RedirectAnalysisCheck(HttpClient httpClient, TargetSafetyChecker safetyChecker) {
         this.httpClient = httpClient;
+        this.safetyChecker = safetyChecker;
     }
 
     @Override
@@ -54,6 +58,10 @@ public class RedirectAnalysisCheck implements ScanCheck {
             return new CheckResult(getName(), Severity.HIGH,
                     e.getMessage(),
                     "Fix the server configuration causing the redirect chain problem.");
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL (and any hop in its redirect chain) does not resolve to private or internal infrastructure.");
         } catch (Exception e) {
             return new CheckResult(getName(), Severity.MEDIUM,
                     "Could not analyze the redirect chain: " + e.getMessage(),
@@ -94,7 +102,7 @@ public class RedirectAnalysisCheck implements ScanCheck {
             }
             chain.add(current);
 
-            HttpResponse<Void> response = ScannerSupport.get(httpClient, current);
+            HttpResponse<Void> response = ScannerSupport.get(httpClient, current, safetyChecker);
             int status = response.statusCode();
             if (status < 300 || status >= 400) {
                 return chain;

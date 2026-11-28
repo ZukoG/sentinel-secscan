@@ -5,6 +5,7 @@ import com.sentinel.secscan.domain.Severity;
 import com.sentinel.secscan.domain.User;
 import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
@@ -33,7 +34,11 @@ class HttpsCheckTest {
             .connectTimeout(Duration.ofSeconds(5))
             .build();
 
-    private final HttpsCheck check = new HttpsCheck(httpClient);
+    // allowLoopbackTargets=true: this test deliberately points at a local
+    // HttpServer on "localhost" for deterministic results, the one
+    // explicit, visible exemption TargetSafetyChecker allows, see its
+    // own javadoc.
+    private final HttpsCheck check = new HttpsCheck(httpClient, new TargetSafetyChecker(true));
 
     private HttpServer server;
 

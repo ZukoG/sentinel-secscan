@@ -5,6 +5,8 @@ import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
 import com.sentinel.secscan.scanner.ScanCheck;
 import com.sentinel.secscan.scanner.ScannerSupport;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
+import com.sentinel.secscan.scanner.UnsafeScanTargetException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -21,9 +23,11 @@ import java.net.http.HttpResponse;
 public class HttpsCheck implements ScanCheck {
 
     private final HttpClient httpClient;
+    private final TargetSafetyChecker safetyChecker;
 
-    public HttpsCheck(HttpClient httpClient) {
+    public HttpsCheck(HttpClient httpClient, TargetSafetyChecker safetyChecker) {
         this.httpClient = httpClient;
+        this.safetyChecker = safetyChecker;
     }
 
     @Override
@@ -41,10 +45,14 @@ public class HttpsCheck implements ScanCheck {
 
     private CheckResult checkHttpsReachable(URI uri) {
         try {
-            ScannerSupport.get(httpClient, uri);
+            ScannerSupport.get(httpClient, uri, safetyChecker);
             return new CheckResult(getName(), Severity.INFO,
                     "Website is served over HTTPS.",
                     "No action needed.");
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL does not resolve to private or internal infrastructure.");
         } catch (Exception e) {
             return new CheckResult(getName(), Severity.MEDIUM,
                     "Could not verify HTTPS connectivity: " + e.getMessage(),
@@ -54,7 +62,7 @@ public class HttpsCheck implements ScanCheck {
 
     private CheckResult checkHttpRedirectsToHttps(URI uri) {
         try {
-            HttpResponse<Void> response = ScannerSupport.get(httpClient, uri);
+            HttpResponse<Void> response = ScannerSupport.get(httpClient, uri, safetyChecker);
             int status = response.statusCode();
             String location = response.headers().firstValue("Location").orElse("");
 
@@ -67,6 +75,10 @@ public class HttpsCheck implements ScanCheck {
             return new CheckResult(getName(), Severity.HIGH,
                     "Website is served over HTTP without redirecting to HTTPS.",
                     "Configure the server to redirect all HTTP traffic to HTTPS.");
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL does not resolve to private or internal infrastructure.");
         } catch (Exception e) {
             return new CheckResult(getName(), Severity.MEDIUM,
                     "Could not verify HTTPS redirect behavior: " + e.getMessage(),

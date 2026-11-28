@@ -5,6 +5,7 @@ import com.sentinel.secscan.domain.Severity;
 import com.sentinel.secscan.domain.User;
 import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
 
@@ -21,7 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class CookieSecurityCheckTest {
 
-    private final CookieSecurityCheck check = new CookieSecurityCheck(HttpClient.newHttpClient());
+    // allowLoopbackTargets=true: this test deliberately points at a local
+    // HttpServer on "localhost" for deterministic results, the one
+    // explicit, visible exemption TargetSafetyChecker allows, see its
+    // own javadoc.
+    private final CookieSecurityCheck check = new CookieSecurityCheck(HttpClient.newHttpClient(), new TargetSafetyChecker(true));
 
     @Test
     void noCookiesIsInfo() {
