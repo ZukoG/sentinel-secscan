@@ -34,7 +34,7 @@ silently.
 
 ```mermaid
 flowchart LR
-    client["Client<br/>(curl / Swagger UI)"]
+    client["Browser<br/>(the React/Three.js frontend)"]
 
     subgraph api["Sentinel API — Spring Boot"]
         auth["Auth<br/>JWT + BCrypt"]
@@ -47,7 +47,7 @@ flowchart LR
     db[("PostgreSQL")]
     target["Scanned website<br/>(passive GET requests only)"]
 
-    client -- "HTTPS + JWT bearer token" --> api
+    client -- "same origin, no CORS<br/>(ADR 0006)" --> api
     api --> auth
     api --> website --> db
     api --> scanner
@@ -55,6 +55,12 @@ flowchart LR
     scanner --> scoring --> db
     api --> report
 ```
+
+The frontend is served from the same Spring Boot app and origin as the
+API (`infra/docker/Dockerfile`'s `frontend-build` stage, see
+[ADR 0006](docs/adr/0006-frontend-bundled-into-the-same-spring-boot-app.md)),
+not a separate service, Swagger UI and `curl` remain the other two
+equally valid ways to drive the same API directly.
 
 Full component, data model, and sequence diagrams live on the
 [project wiki's Architecture page](https://github.com/ZukoG/sentinel-secscan/wiki/Architecture).
@@ -75,9 +81,12 @@ needed, and no manual setup beyond this command (NFR-7 in
 [`docs/SRS.md`](docs/SRS.md)). Full steps, including a target cloud
 deployment, are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-Once it's up, Swagger UI is at `http://localhost:8080/swagger-ui/index.html`,
-generated straight from the real controllers (Day 17), no
-hand-maintained API spec to drift out of sync.
+Once it's up, `http://localhost:8080/` is the interactive 3D frontend
+(register, trigger a scan, watch it run, see the scored results and
+the generated PDF, all in the browser); Swagger UI is at
+`http://localhost:8080/swagger-ui/index.html`, generated straight from
+the real controllers (Day 17), no hand-maintained API spec to drift out
+of sync, if you'd rather drive the API directly.
 
 ## A real walkthrough
 
@@ -131,6 +140,7 @@ is a fine, low-effort follow-up.)
 ## Tech stack
 
 - **Backend:** Java 25, Spring Boot, Spring Security, Spring Data JPA, Hibernate, Maven
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS, react-three-fiber/drei for the 3D scene, @tanstack/react-query for the scan-and-poll flow; bundled into the same Spring Boot app, not a separate service (see [ADR 0006](docs/adr/0006-frontend-bundled-into-the-same-spring-boot-app.md))
 - **Database:** PostgreSQL, schema managed with Flyway migrations
 - **Auth:** JWT (jjwt) + BCrypt, stateless (see [ADR 0003](docs/adr/0003-jwt-over-server-side-sessions.md))
 - **API docs:** springdoc-openapi, OpenAPI 3 + Swagger UI generated from the real controllers
