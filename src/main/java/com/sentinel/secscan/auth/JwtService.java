@@ -9,6 +9,7 @@ import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
@@ -58,10 +59,15 @@ public class JwtService {
     }
 
     private Claims parseClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(signingKey)
+        // jjwt 0.13.0 removed Jwts.parserBuilder()/parseClaimsJws() (deprecated
+        // since 0.12, now gone), replaced by this builder/verify/parse chain.
+        // Everything else in this file (setSubject/setIssuedAt/signWith with
+        // an explicit algorithm) is still deprecated-but-present in 0.13.0,
+        // left as-is rather than an unrelated opportunistic rewrite.
+        return Jwts.parser()
+                .verifyWith((SecretKey) signingKey)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 }
