@@ -5,6 +5,8 @@ import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
 import com.sentinel.secscan.scanner.ScanCheck;
 import com.sentinel.secscan.scanner.ScannerSupport;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
+import com.sentinel.secscan.scanner.UnsafeScanTargetException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -22,9 +24,11 @@ import java.util.Locale;
 public class CookieSecurityCheck implements ScanCheck {
 
     private final HttpClient httpClient;
+    private final TargetSafetyChecker safetyChecker;
 
-    public CookieSecurityCheck(HttpClient httpClient) {
+    public CookieSecurityCheck(HttpClient httpClient, TargetSafetyChecker safetyChecker) {
         this.httpClient = httpClient;
+        this.safetyChecker = safetyChecker;
     }
 
     @Override
@@ -36,8 +40,12 @@ public class CookieSecurityCheck implements ScanCheck {
     public CheckResult run(Website website) {
         try {
             URI uri = URI.create(website.getUrl());
-            List<String> setCookieHeaders = ScannerSupport.get(httpClient, uri).headers().allValues("Set-Cookie");
+            List<String> setCookieHeaders = ScannerSupport.get(httpClient, uri, safetyChecker).headers().allValues("Set-Cookie");
             return evaluate(setCookieHeaders);
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL does not resolve to private or internal infrastructure.");
         } catch (Exception e) {
             return new CheckResult(getName(), Severity.MEDIUM,
                     "Could not verify cookie security: " + e.getMessage(),
