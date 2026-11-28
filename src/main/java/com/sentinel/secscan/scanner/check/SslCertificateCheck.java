@@ -5,6 +5,8 @@ import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
 import com.sentinel.secscan.scanner.ScanCheck;
 import com.sentinel.secscan.scanner.ScannerSupport;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
+import com.sentinel.secscan.scanner.UnsafeScanTargetException;
 import org.springframework.stereotype.Component;
 
 import javax.net.ssl.SSLHandshakeException;
@@ -36,9 +38,11 @@ public class SslCertificateCheck implements ScanCheck {
     private static final int EXPIRY_MEDIUM_THRESHOLD_DAYS = 30;
 
     private final HttpClient httpClient;
+    private final TargetSafetyChecker safetyChecker;
 
-    public SslCertificateCheck(HttpClient httpClient) {
+    public SslCertificateCheck(HttpClient httpClient, TargetSafetyChecker safetyChecker) {
         this.httpClient = httpClient;
+        this.safetyChecker = safetyChecker;
     }
 
     @Override
@@ -50,7 +54,7 @@ public class SslCertificateCheck implements ScanCheck {
     public CheckResult run(Website website) {
         try {
             URI httpsUri = ScannerSupport.toHttpsUri(website.getUrl());
-            HttpResponse<Void> response = ScannerSupport.get(httpClient, httpsUri);
+            HttpResponse<Void> response = ScannerSupport.get(httpClient, httpsUri, safetyChecker);
             SSLSession session = response.sslSession()
                     .orElseThrow(() -> new IllegalStateException("No TLS session for an HTTPS response"));
 
@@ -62,6 +66,10 @@ public class SslCertificateCheck implements ScanCheck {
             }
 
             return evaluate(leaf);
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL does not resolve to private or internal infrastructure.");
         } catch (SSLHandshakeException e) {
             return new CheckResult(getName(), Severity.HIGH,
                     "TLS handshake failed, the certificate may be invalid, self-signed, or mismatched: " + e.getMessage(),
