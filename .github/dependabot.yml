@@ -1,0 +1,49 @@
+# Day 22: automated dependency update PRs, complementing Trivy (Day 10),
+# which scans the built artifact for known vulnerabilities but doesn't
+# actually bump anything. Already anticipated as a reasonable,
+# complementary follow-up in ADR 0001's Consequences section.
+#
+# One entry per real ecosystem in this repo. Labels/assignee match the
+# conventions already used for every other issue and PR here.
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 10
+    labels:
+      - "type: chore"
+      - "elective: both"
+    assignees:
+      - "ZukoG"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "type: ci"
+      - "elective: both"
+    assignees:
+      - "ZukoG"
+
+  - package-ecosystem: "docker"
+    directory: "/infra/docker"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "type: chore"
+      - "elective: cloud"
+    assignees:
+      - "ZukoG"
+
+  - package-ecosystem: "terraform"
+    directory: "/infra/terraform"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "type: chore"
+      - "elective: cloud"
+    assignees:
+      - "ZukoG"
