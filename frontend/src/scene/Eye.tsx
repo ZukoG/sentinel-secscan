@@ -33,15 +33,20 @@ export default function Eye({ position, state, radius = 0.22 }: EyeProps) {
 
     if (state === "scanning") {
       cycle.current += delta * 2.2;
-      // Hue cycles across a narrow red-to-amber band (0 to ~0.08 on the
-      // HSL wheel) rather than the full rainbow, it should still read
-      // as "the same red eye, working hard", not change identity.
-      const hue = (Math.sin(cycle.current) + 1) / 2 / 12;
-      const color = new THREE.Color().setHSL(hue, 1, 0.55);
+      // Hue cycles across a narrow red-to-deep-orange band (0 to ~0.035
+      // on the HSL wheel, under 15 degrees) rather than the full rainbow,
+      // it should still read as "the same red eye, working hard", not
+      // change identity. Kept well short of yellow (~0.08) deliberately:
+      // with no renderer tone mapping configured, emissiveIntensity above
+      // 1 pushes RGB channels past 1.0 and they clip, so a hue that lets
+      // the green channel rise alongside red clips to a washed-out
+      // cream/white up close instead of staying red/orange.
+      const hue = ((Math.sin(cycle.current) + 1) / 2) * 0.035;
+      const color = new THREE.Color().setHSL(hue, 1, 0.5);
       material.emissive.copy(color);
-      material.emissiveIntensity = 2.2 + Math.sin(cycle.current * 3) * 0.6;
+      material.emissiveIntensity = 1.6 + Math.sin(cycle.current * 3) * 0.4;
       light.color.copy(color);
-      light.intensity = 3 + Math.sin(cycle.current * 3) * 1.2;
+      light.intensity = 2.2 + Math.sin(cycle.current * 3) * 0.6;
     } else if (state === "idle") {
       material.emissive.copy(IDLE_COLOR);
       material.emissiveIntensity = 1.4;
