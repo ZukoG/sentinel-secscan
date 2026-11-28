@@ -20,8 +20,15 @@ interface RobotSceneProps {
 export default function RobotScene({ eyeState, zoomed }: RobotSceneProps) {
   return (
     <Canvas
-      className="absolute inset-0"
-      camera={{ position: [0, 1.3, 4.2], fov: 45 }}
+      // Explicit viewport-unit sizing rather than Tailwind's
+      // "absolute inset-0": with that, R3F's own size measurement
+      // locked in at the browser's default 300x150 canvas size instead
+      // of the real viewport, confirmed by inspecting the live canvas
+      // element's actual height (150px) rather than assumed from the
+      // CSS alone, every robot/eye render looked tiny and
+      // top-of-frame as a direct result.
+      style={{ position: "absolute", inset: 0, width: "100vw", height: "100vh" }}
+      camera={{ position: [0, 0.3, 5.5], fov: 45 }}
       gl={{ antialias: true }}
     >
       <color attach="background" args={["#05070d"]} />
