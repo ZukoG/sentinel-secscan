@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+/*
+ * Dark blue/black theme tokens, per the requested visual direction:
+ * different shades of blue and black throughout, one accent red
+ * reserved for the robot's eye and HIGH/CRITICAL severity.
+ */
+@theme {
+  --color-abyss: #05070d;
+  --color-void: #0a0e1a;
+  --color-ink: #0f1626;
+  --color-navy: #141d35;
+  --color-steel: #1f2c4d;
+  --color-cobalt: #2a3f6e;
+  --color-azure: #3f5c94;
+  --color-glow: #6b8fd4;
+  --color-mist: #c7d4ef;
+
+  --color-eye-red: #ff2b2b;
+  --color-eye-ember: #ff6a3d;
+  --color-eye-core: #ffb199;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background-color: var(--color-abyss);
+  color: var(--color-mist);
+}
+
+body {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
