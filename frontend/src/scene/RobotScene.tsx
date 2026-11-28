@@ -41,7 +41,9 @@ export default function RobotScene({ eyeState, zoomed }: RobotSceneProps) {
           it reads as a flat dark silhouette against the equally dark
           background. */}
       <directionalLight position={[-3, 2.5, -4]} intensity={0.55} color="#8fb4ff" />
-      <Robot eyeState={eyeState} />
+      {/* Click-and-drag tilt only makes sense before a scan starts,
+          CameraRig takes over framing the eye once zoomed. */}
+      <Robot eyeState={eyeState} tiltEnabled={!zoomed} />
       <CameraRig zoomed={zoomed} />
     </Canvas>
   );
