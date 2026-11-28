@@ -36,8 +36,10 @@ container. See the repo root [README](../README.md) and
 - Tailwind CSS v4 (dark blue/black theme, `src/index.css`)
 - react-router-dom
 - @tanstack/react-query (polls scan status until it completes)
-- @react-three/fiber + @react-three/drei + @react-spring/three (the 3D
-  robot scene)
+- @react-three/fiber + @react-three/drei (the 3D robot scene; camera and
+  eye-color animation use plain `useFrame` lerps, not a separate
+  animation library, one continuous transition between two fixed states
+  doesn't earn that dependency)
 
 Every dependency is pinned to an exact version in `package.json`, `npm
 install` resolves everything else automatically, nothing here needs
