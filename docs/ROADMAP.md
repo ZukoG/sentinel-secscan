@@ -24,12 +24,11 @@ Priority follows severity where a finding already has one
 (`docs/THREAT_MODEL.md`), otherwise follows what unblocks the most
 other work.
 
-1. **SSRF protection in the scanner engine** (finding I-4, HIGH). Resolve
-   a registered URL's hostname before scanning and reject
-   private/loopback/link-local ranges, re-checked per redirect hop. The
-   highest-severity unmitigated finding in the threat model, and the
-   only one rated HIGH that touches live code rather than
-   infrastructure.
+1. ~~**SSRF protection in the scanner engine** (finding I-4, HIGH).~~
+   **Done, Day 22.** `TargetSafetyChecker` resolves a registered URL's
+   hostname before every real connection and rejects
+   private/loopback/link-local ranges, re-checked per redirect hop. See
+   [ADR 0005](adr/0005-ssrf-guard-for-the-scanner-engine.md).
 2. **Fail-fast JWT secret** (finding I-2, MEDIUM). Refuse to start
    outside a dev profile if `JWT_SECRET` is unset, rather than silently
    falling back to the committed dev default. Small, contained,

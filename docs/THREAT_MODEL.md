@@ -215,32 +215,39 @@ body with no exception class names or stack frames. Residual risk LOW,
 already effectively mitigated by the framework default combined with not
 overriding it.
 
-**I-4: Server-side request forgery via the scanner engine.** The most
-significant finding in this document. A registered website URL is only
-validated for well-formedness and http/https scheme
-(`WebsiteService.validateUrl`); nothing resolves the hostname or rejects
-private, loopback, or link-local address ranges before `ScannerEngine`
-makes a real outbound request to it. A user could register a URL
-pointing at internal infrastructure that the Sentinel server can reach
-but the user could not directly (for example a cloud metadata endpoint,
-an internal admin panel, or another container on the same Docker
-network), then read back information about it indirectly through the
-scan findings, the checks report status codes, headers, TLS certificate
-details, and redirect chains, which is enough to fingerprint an internal
-service even without seeing its actual response body. This is already
-named in `Requirements.md`'s Out of Scope list ("scanning targets on
-private or internal networks") and in `docs/SRS.md` section 2.6 as
-something to be formalized here. HIGH: unlike S-3, this is a genuine
-technical risk to infrastructure the scan target sits on, not just a
-misuse-of-service concern, and it is currently unmitigated in code, not
-just unverified. Recommended mitigation, not implemented today: resolve
-the URL's hostname before scanning and reject any result in a private
-(RFC 1918), loopback, or link-local range, re-checked per redirect hop
-since `RedirectAnalysisCheck` already follows chains manually and a
-malicious redirect could otherwise route around a check done only on the
-original URL. This deserves its own dedicated day/issue given the
-mitigation touches the scanner engine itself, not a documentation-day
-fix.
+**I-4: Server-side request forgery via the scanner engine.** **Mitigated
+(Day 22).** A registered website URL was only validated for
+well-formedness and http/https scheme (`WebsiteService.validateUrl`);
+nothing resolved the hostname or rejected private, loopback, or
+link-local address ranges before `ScannerEngine` made a real outbound
+request to it. A user could register a URL pointing at internal
+infrastructure that the Sentinel server can reach but the user could not
+directly (for example a cloud metadata endpoint, an internal admin
+panel, or another container on the same Docker network), then read back
+information about it indirectly through the scan findings, the checks
+report status codes, headers, TLS certificate details, and redirect
+chains, which is enough to fingerprint an internal service even without
+seeing its actual response body. This was already named in
+`Requirements.md`'s Out of Scope list ("scanning targets on private or
+internal networks") and in `docs/SRS.md` section 2.6 as an accepted risk
+to be formalized here, and was the highest-priority item in
+`docs/ROADMAP.md`.
+
+`TargetSafetyChecker` (`com.sentinel.secscan.scanner`) now resolves
+every URL's hostname at the point of each real connection
+(`ScannerSupport.get()`, the single chokepoint every check and every
+`RedirectAnalysisCheck` hop already goes through) and refuses to connect
+if any resolved address is private (RFC 1918), loopback, or link-local,
+including the AWS/cloud metadata address 169.254.169.254 specifically.
+Re-checked per redirect hop, not just the originally registered URL, so
+a malicious mid-chain redirect or DNS rebinding can't route around it.
+Verified directly: registering and scanning `http://169.254.169.254/`
+and `http://127.0.0.1:8080/` both produced 6/6 `HIGH` "refused" findings
+per check, while `https://example.com` scanned immediately after
+produced the same result every prior day's test has, confirming no
+regression. See
+[ADR 0005](adr/0005-ssrf-guard-for-the-scanner-engine.md) for the full
+decision and alternatives considered.
 
 **I-5: Sensitive data appearing in logs.** Confirmed no plaintext
 passwords are ever logged (verified manually Day 4). JWTs travel in the
@@ -327,7 +334,7 @@ attacker-supplied files. LOW.
 | I-1 | Info disclosure | Cross-user data exposure | Mitigated | LOW |
 | I-2 | Info disclosure | Public dev JWT secret fallback | Gap | MEDIUM |
 | I-3 | Info disclosure | Verbose error responses | Mitigated | LOW |
-| I-4 | Info disclosure | SSRF via scanner (internal targets) | Unmitigated | HIGH |
+| I-4 | Info disclosure | SSRF via scanner (internal targets) | Mitigated (Day 22) | HIGH |
 | I-5 | Info disclosure | Sensitive data in logs | Mitigated | LOW |
 | D-1 | Denial of service | No rate limiting on auth endpoints | Gap | MEDIUM |
 | D-2 | Denial of service | Single user exhausting scan capacity | Partially mitigated | LOW-MEDIUM |
@@ -339,11 +346,13 @@ attacker-supplied files. LOW.
 
 ## 7. Recommended mitigations (future work, not implemented today)
 
-In priority order, matching severity above:
+In priority order, matching severity above. Item 1 (I-4) is done, kept
+here rather than deleted so the priority order and history stay legible.
 
-1. **I-4, SSRF via scanner:** resolve the target hostname before
+1. ~~**I-4, SSRF via scanner:** resolve the target hostname before
    scanning and reject private/loopback/link-local ranges, re-checked
-   per redirect hop.
+   per redirect hop.~~ **Done, Day 22**, see section 5.4 above and
+   [ADR 0005](adr/0005-ssrf-guard-for-the-scanner-engine.md).
 2. **I-2, dev JWT secret fallback:** fail startup if `JWT_SECRET` is
    unset outside a dev profile instead of silently defaulting.
 3. **D-1, auth rate limiting:** per-IP rate limit on
