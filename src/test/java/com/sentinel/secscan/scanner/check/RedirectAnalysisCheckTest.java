@@ -5,6 +5,7 @@ import com.sentinel.secscan.domain.Severity;
 import com.sentinel.secscan.domain.User;
 import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
 import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class RedirectAnalysisCheckTest {
 
-    private final RedirectAnalysisCheck check = new RedirectAnalysisCheck(HttpClient.newHttpClient());
+    // allowLoopbackTargets=true: this test deliberately points at a local
+    // HttpServer on "localhost" for deterministic results, the one
+    // explicit, visible exemption TargetSafetyChecker allows, see its
+    // own javadoc.
+    private final RedirectAnalysisCheck check = new RedirectAnalysisCheck(HttpClient.newHttpClient(), new TargetSafetyChecker(true));
 
     private HttpServer server;
 
