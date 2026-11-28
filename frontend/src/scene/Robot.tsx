@@ -17,7 +17,7 @@ const ACCENT = { color: "#4a6bab", roughness: 0.12, metalness: 0.95 };
 // radians. Kept small ("slightly turned") rather than a free orbit,
 // which would fight with CameraRig's own scan-driven framing.
 const MAX_YAW = 0.35;
-const MAX_PITCH = 0.15;
+const MAX_PITCH = 0.42;
 
 /**
  * The idle robot passively turns to face the cursor, no click needed:
@@ -38,7 +38,12 @@ function useMouseTilt(tiltEnabled: boolean) {
       if (!tiltEnabled) return;
       const nx = (event.clientX / window.innerWidth) * 2 - 1;
       const ny = (event.clientY / window.innerHeight) * 2 - 1;
-      target.current = { y: nx * MAX_YAW, x: -ny * MAX_PITCH };
+      // Three.js's rotation.x convention is the opposite of what it
+      // sounds like here: a positive x rotation tips the face DOWN, not
+      // up. Multiplying by ny directly (not -ny) is what actually makes
+      // the robot look down when the cursor is toward the bottom of the
+      // screen, confirmed by testing the sign both ways.
+      target.current = { y: nx * MAX_YAW, x: ny * MAX_PITCH };
     }
 
     window.addEventListener("pointermove", handlePointerMove);
