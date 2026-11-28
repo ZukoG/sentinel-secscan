@@ -1,5 +1,5 @@
 import { RoundedBox } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 import type * as THREE from "three";
 import Eye, { type EyeState } from "./Eye";
@@ -13,80 +13,41 @@ const CHROME = { color: "#283a5e", roughness: 0.16, metalness: 0.95 };
 const CHROME_DARK = { color: "#141b2e", roughness: 0.22, metalness: 0.92 };
 const ACCENT = { color: "#4a6bab", roughness: 0.12, metalness: 0.95 };
 
-// How far the click-and-drag tilt is allowed to turn the robot, in
-// radians. Kept small ("slightly turned", per the brief) rather than a
-// free orbit, which would fight with CameraRig's own scan-driven framing.
+// How far the mouse-follow tilt is allowed to turn the robot, in
+// radians. Kept small ("slightly turned") rather than a free orbit,
+// which would fight with CameraRig's own scan-driven framing.
 const MAX_YAW = 0.35;
 const MAX_PITCH = 0.15;
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-interface DragState {
-  startX: number;
-  startY: number;
-  baseX: number;
-  baseY: number;
-}
-
 /**
- * Click-and-hold on the idle robot and drag: it turns slightly toward
- * the cursor, a small "it's watching you" touch. Listens on the canvas
- * element directly (not the whole window) so it only fires for drags
- * that actually start on the 3D scene, not on the URL form/buttons
- * layered on top of it. Eases back to centered on release, and is
- * disabled entirely once a scan starts (tiltEnabled=false), since the
- * camera takes over framing the eye at that point.
+ * The idle robot passively turns to face the cursor, no click needed:
+ * cursor position relative to the window center maps directly to a
+ * small yaw/pitch, eased toward with a frame-rate independent lerp so
+ * it reads as a smooth "it's watching you" turn rather than snapping.
+ * Tracks the whole window (not just the canvas) so it still follows the
+ * cursor while it's over the URL form/buttons layered on top of the
+ * scene. Eases back to centered once a scan starts (tiltEnabled=false),
+ * since the camera takes over framing the eye at that point.
  */
-function useDragTilt(tiltEnabled: boolean) {
-  const { gl } = useThree();
+function useMouseTilt(tiltEnabled: boolean) {
   const current = useRef({ x: 0, y: 0 });
   const target = useRef({ x: 0, y: 0 });
-  const drag = useRef<DragState | null>(null);
 
   useEffect(() => {
-    const canvas = gl.domElement;
-
-    function handlePointerDown(event: PointerEvent) {
-      if (!tiltEnabled || event.button !== 0) return;
-      drag.current = {
-        startX: event.clientX,
-        startY: event.clientY,
-        baseX: current.current.x,
-        baseY: current.current.y,
-      };
-    }
-
     function handlePointerMove(event: PointerEvent) {
-      if (!drag.current) return;
-      const dx = (event.clientX - drag.current.startX) / window.innerWidth;
-      const dy = (event.clientY - drag.current.startY) / window.innerHeight;
-      target.current = {
-        y: clamp(drag.current.baseY + dx * MAX_YAW * 2, -MAX_YAW, MAX_YAW),
-        x: clamp(drag.current.baseX - dy * MAX_PITCH * 2, -MAX_PITCH, MAX_PITCH),
-      };
+      if (!tiltEnabled) return;
+      const nx = (event.clientX / window.innerWidth) * 2 - 1;
+      const ny = (event.clientY / window.innerHeight) * 2 - 1;
+      target.current = { y: nx * MAX_YAW, x: -ny * MAX_PITCH };
     }
 
-    function handlePointerUp() {
-      drag.current = null;
-      target.current = { x: 0, y: 0 };
-    }
-
-    canvas.addEventListener("pointerdown", handlePointerDown);
     window.addEventListener("pointermove", handlePointerMove);
-    window.addEventListener("pointerup", handlePointerUp);
-    return () => {
-      canvas.removeEventListener("pointerdown", handlePointerDown);
-      window.removeEventListener("pointermove", handlePointerMove);
-      window.removeEventListener("pointerup", handlePointerUp);
-    };
-  }, [gl, tiltEnabled]);
+    return () => window.removeEventListener("pointermove", handlePointerMove);
+  }, [tiltEnabled]);
 
   useFrame((_, delta) => {
     if (!tiltEnabled) {
       target.current = { x: 0, y: 0 };
-      drag.current = null;
     }
     const t = 1 - Math.exp(-6 * delta);
     current.current.x += (target.current.x - current.current.x) * t;
@@ -148,7 +109,7 @@ function Arm({ side }: { side: 1 | -1 }) {
  * own description: one eye is red, and that's the one doing the work.
  */
 export default function Robot({ eyeState, tiltEnabled }: RobotProps) {
-  const tilt = useDragTilt(tiltEnabled);
+  const tilt = useMouseTilt(tiltEnabled);
   const tiltRef = useRef<THREE.Group>(null);
 
   useFrame(() => {
