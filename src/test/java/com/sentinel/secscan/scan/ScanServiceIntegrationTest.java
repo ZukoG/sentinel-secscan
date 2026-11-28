@@ -15,6 +15,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.TestPropertySource;
 
 import java.net.InetSocketAddress;
 import java.time.Duration;
@@ -40,7 +41,13 @@ import static org.assertj.core.api.Assertions.assertThat;
  * (did all six checks run, get persisted, and get scored), not on each
  * check's exact severity, that's already covered by their own tests.
  */
+// Day 22: this test points the real scan pipeline at a local HttpServer
+// on "localhost", itself a loopback address, exactly what
+// TargetSafetyChecker now refuses by default (finding I-4 in
+// docs/THREAT_MODEL.md). Opts into the one narrow, explicit exemption
+// it allows, rather than disabling the guard or widening it.
 @SpringBootTest
+@TestPropertySource(properties = "sentinel.scanner.allow-loopback-targets=true")
 class ScanServiceIntegrationTest {
 
     @Autowired
