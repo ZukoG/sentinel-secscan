@@ -82,6 +82,21 @@ export default function ScanFlow() {
         )}
       </div>
 
+      {/*
+        A persistent way back to the idle form: once a scan is triggered
+        there was previously no path back except "Scan another site" on
+        the results panel, so a failed/in-progress scan (or someone who
+        just wants to start over) had nowhere to go. A brand mark doubling
+        as a home button is the standard pattern for this.
+      */}
+      <button
+        type="button"
+        onClick={handleReset}
+        className="absolute left-4 top-4 rounded-lg border border-steel/60 bg-ink/70 px-3 py-1.5 text-sm font-semibold tracking-tight text-mist backdrop-blur hover:border-azure"
+      >
+        Sentinel
+      </button>
+
       <button
         type="button"
         onClick={logout}
