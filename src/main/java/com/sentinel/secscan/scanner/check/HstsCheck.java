@@ -5,6 +5,8 @@ import com.sentinel.secscan.domain.Website;
 import com.sentinel.secscan.scanner.CheckResult;
 import com.sentinel.secscan.scanner.ScanCheck;
 import com.sentinel.secscan.scanner.ScannerSupport;
+import com.sentinel.secscan.scanner.TargetSafetyChecker;
+import com.sentinel.secscan.scanner.UnsafeScanTargetException;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -31,9 +33,11 @@ public class HstsCheck implements ScanCheck {
     private static final long RECOMMENDED_MIN_MAX_AGE_SECONDS = 15_768_000L;
 
     private final HttpClient httpClient;
+    private final TargetSafetyChecker safetyChecker;
 
-    public HstsCheck(HttpClient httpClient) {
+    public HstsCheck(HttpClient httpClient, TargetSafetyChecker safetyChecker) {
         this.httpClient = httpClient;
+        this.safetyChecker = safetyChecker;
     }
 
     @Override
@@ -45,9 +49,13 @@ public class HstsCheck implements ScanCheck {
     public CheckResult run(Website website) {
         try {
             URI httpsUri = ScannerSupport.toHttpsUri(website.getUrl());
-            HttpResponse<Void> response = ScannerSupport.get(httpClient, httpsUri);
+            HttpResponse<Void> response = ScannerSupport.get(httpClient, httpsUri, safetyChecker);
             String header = response.headers().firstValue("Strict-Transport-Security").orElse(null);
             return evaluate(header);
+        } catch (UnsafeScanTargetException e) {
+            return new CheckResult(getName(), Severity.HIGH,
+                    e.getMessage(),
+                    "This target was refused as a security precaution. Confirm the registered URL does not resolve to private or internal infrastructure.");
         } catch (Exception e) {
             return new CheckResult(getName(), Severity.MEDIUM,
                     "Could not verify HSTS configuration: " + e.getMessage(),
