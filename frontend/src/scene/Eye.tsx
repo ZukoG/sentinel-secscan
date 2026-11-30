@@ -14,7 +14,7 @@ const WHITE = new THREE.Color("#eaf2ff");
 const HEARTBEAT_BLUE = new THREE.Color("#2ea7ff");
 const OFF_COLOR = new THREE.Color("#15171c");
 
-const TUBE_RADIUS = 0.045;
+const TUBE_RADIUS = 0.028;
 
 /**
  * A ring-light "eye", a torus rather than a filled sphere, with a dark
@@ -31,7 +31,7 @@ const TUBE_RADIUS = 0.045;
  * a pulse monitor rather than a gentle breathing glow. The other eye is
  * always passed state="idle" and just stays a steady white ring.
  */
-export default function Eye({ position, state, radius = 0.17 }: EyeProps) {
+export default function Eye({ position, state, radius = 0.11 }: EyeProps) {
   const materialRef = useRef<THREE.MeshStandardMaterial>(null);
   const lightRef = useRef<THREE.PointLight>(null);
   const heartbeat = useRef(0);
