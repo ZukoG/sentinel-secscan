@@ -43,7 +43,7 @@ export default function ScanFlow() {
     // card (bg-ink/70|80), so legibility isn't affected.
     <div
       className="relative min-h-screen overflow-hidden"
-      style={{ background: "linear-gradient(to bottom, #f4f5f7, #c7cad1)" }}
+      style={{ background: "linear-gradient(to bottom, #52555c, #26272b)" }}
     >
       <RobotScene eyeState={scanning ? "scanning" : "idle"} zoomed={zoomed} />
 
