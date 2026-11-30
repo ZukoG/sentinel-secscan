@@ -41,7 +41,7 @@ export default function RobotScene({ eyeState, zoomed }: RobotSceneProps) {
           than the old near-black, so distant geometry fades into the
           new light backdrop instead of fading to a color that no longer
           matches anything behind the canvas. */}
-      <fog attach="fog" args={["#c7cad1", 4, 12]} />
+      <fog attach="fog" args={["#26272b", 4, 12]} />
       <ambientLight intensity={0.25} color="#3f5c94" />
       <directionalLight position={[2, 4, 3]} intensity={0.4} color="#6b8fd4" />
       {/* Rim light from the back-left: the chrome material is glossy
