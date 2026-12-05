@@ -3,7 +3,7 @@
 # a separate container, deliberately, to avoid adding any CORS surface
 # to the backend at all. See ADR 0006 for the full reasoning and the
 # separate-service alternative that was rejected.
-FROM node:22-alpine AS frontend-build
+FROM node:25-alpine AS frontend-build
 WORKDIR /frontend
 # Same dependency-caching reasoning as the Maven stage below: copy the
 # lockfile first so npm ci is only re-run when dependencies actually
